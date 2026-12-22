@@ -9,6 +9,7 @@ import Messengers from "../../components/Messengers.astro";
 import Icon from "../../components/Icon.astro";
 import RoomCards from "../../components/home/RoomCards.astro";
 import Occasions from "../../components/home/Occasions.astro";
+import RoomTour from "../../components/RoomTour.astro";
 import VideoDialog from "../../components/VideoDialog.astro";
 import { roomVideo } from "../../lib/videos";
 import { rooms, locations, INCLUDED, PROMO, rub, capacityLabel, groupById, tel, type Room } from "../../lib/rooms";
@@ -62,6 +63,7 @@ const book = `${base}/?room=${r.slug}&loc=${r.loc}#booking`;
                 fetchpriority={j === 0 ? "high" : undefined}
                 decoding="async"
               />
+              {j === 0 && r.slug === "premiya-oskar" && <RoomTour slug={r.slug} title={r.title} />}
               {j === 0 && vid && (
                 <button type="button" class="zl__video" data-video={vid.id} data-video-w={vid.w} data-video-h={vid.h} data-video-slug={r.slug} data-video-title={`Видео зала «${r.title}»`}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>Смотреть видео
