@@ -7,7 +7,7 @@ const sin = Math.sin,
   cos = Math.cos;
 
 function banquetChair(b: Workshop, x: number, z: number, a: number, red = true) {
-  const upholstery: Piece = [red ? 0x8e192a : 0x075954, 'velvet'];
+  const upholstery: Piece = [red ? 0x992038 : 0x075954, 'velvet'];
   const piping: Piece = [red ? 0x701023 : 0x073638, 'velvet'];
   b.local([x, 0, z], a, () => {
     b.shadow(0, 0, 0.49, 0.5, 0.5);
@@ -24,8 +24,8 @@ function banquetChair(b: Workshop, x: number, z: number, a: number, red = true) 
       const angle = (u - 0.5) * 2.12,
         rounded = Math.pow(Math.abs(2 * u - 1), 9);
       const width = 0.269 + 0.034 * v - 0.017 * rounded * v ** 7;
-      const channel = 0.005 * (0.5 + 0.5 * cos(u * TAU * 10)) ** 7;
-      const r = width + t + channel;
+      const channel = 0.009 * (0.5 + 0.5 * cos(u * TAU * 10)) ** 5;
+      const r = width + t + (t < 0 ? channel : channel * 0.12);
       return [r * sin(angle), 0.454 + 0.39 * v - 0.038 * rounded * v ** 9, 0.013 + r * cos(angle) * 0.84];
     };
     const rows = b.compact ? 36 : 72;
@@ -48,7 +48,7 @@ function banquetChair(b: Workshop, x: number, z: number, a: number, red = true) 
 }
 
 function armchair(b: Workshop, x: number, a: number) {
-  const blue: Piece = [0x026095, 'velvet'],
+  const blue: Piece = [0x026299, 'velvet'],
     deep: Piece = [0x034467, 'velvet'],
     seam: Piece = [0x003657, 'velvet'];
   b.local([x, 0, -2.496], a, () => {
@@ -59,7 +59,52 @@ function armchair(b: Workshop, x: number, a: number) {
         b.shadow(i * 0.386, j * 0.356, 0.071, 0.091, 0.8);
       }
     b.box(deep, [0, 0.268, 0.003], [0.89, 0.187, 0.846], 0.052);
-    b.box(blue, [0, 0.388, 0.058], [0.874, 0.167, 0.792], 0.063);
+    // Crown and compress the seat along the welt instead of a planar box top.
+    const segments = b.compact ? 24 : 40;
+    const seat = new T.BoxGeometry(0.874, 0.167, 0.792, segments, 8, segments);
+    const vertices = seat.getAttribute('position'),
+      normals = seat.getAttribute('normal');
+    const core = new T.Vector3(0.437 - 0.063, 0.0835 - 0.063, 0.396 - 0.063),
+      min = core.clone().negate();
+    const point = new T.Vector3(),
+      nearest = new T.Vector3(),
+      normal = new T.Vector3();
+    for (let i = 0; i < vertices.count; i++) {
+      point.fromBufferAttribute(vertices, i);
+      nearest.copy(point).clamp(min, core);
+      normal.subVectors(point, nearest).normalize();
+      point.copy(nearest).addScaledVector(normal, 0.063);
+      const { x, y, z } = point;
+      const crown = (1 - (x / 0.437) ** 2) * (1 - (z / 0.396) ** 2);
+      const pinch = 0.005 * sin(33 * x + 8 * z) * Math.pow(Math.abs(x / 0.437), 7);
+      vertices.setXYZ(i, x, y + Math.max(0, y / 0.0835) * (0.026 * crown + pinch), z);
+      if (normal.y > 0) {
+        normal.x += ((normal.y * 0.052 * x) / 0.437 ** 2) * (1 - (z / 0.396) ** 2);
+        normal.z += ((normal.y * 0.052 * z) / 0.396 ** 2) * (1 - (x / 0.437) ** 2);
+        normal.normalize();
+      }
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+    }
+    b.add(seat, blue, [0, 0.388, 0.058]);
+    b.tube(
+      deep,
+      [
+        [-0.437, 0.402, 0.162],
+        [-0.437, 0.402, 0.322],
+        [-0.432, 0.402, 0.42],
+        [-0.402, 0.402, 0.448],
+        [-0.325, 0.402, 0.454],
+        [0, 0.403, 0.454],
+        [0.325, 0.402, 0.454],
+        [0.402, 0.402, 0.448],
+        [0.432, 0.402, 0.42],
+        [0.437, 0.402, 0.322],
+        [0.437, 0.402, 0.162],
+      ],
+      0.0022,
+      false,
+      54,
+    );
     b.box(deep, [0, 0.733, -0.32], [0.768, 0.93, 0.193], 0.089, [-0.112, 0, 0]);
     b.box(blue, [0, 0.839, -0.222], [0.667, 0.726, 0.148], 0.073, [-0.114, 0, 0]);
     for (const s of [-1, 1]) {
@@ -82,7 +127,7 @@ function armchair(b: Workshop, x: number, a: number) {
         ];
       });
       b.tube(
-        seam,
+        deep,
         Array.from({ length: 10 }, (_, i) => edge(0.25, i / 9)),
         0.0022,
       );
@@ -109,17 +154,20 @@ function armchair(b: Workshop, x: number, a: number) {
           const a = u * 2 - 1,
             c = v * 2 - 1,
             d = (1 - a * a) * (1 - c * c);
-          const folds = 0.008 * sin(19 * a + c * 3) * Math.pow(c, 6) + 0.006 * sin(13 * c) * Math.pow(a, 6);
+          const folds =
+            0.007 * sin(21 * a + c * 3) * c ** 6 +
+            0.009 * sin(18 * c + a * 1.9) * a ** 6 +
+            0.012 * sin(16 * c + Math.abs(a) * 4) * (a ** 4 - a ** 10);
           return [
             a * (0.253 + 0.017 * c * c),
             c * (0.137 + 0.031 * a * a),
             s * (0.014 + 0.109 * Math.pow(Math.max(0, d), 0.47) + folds) + 0.036 * a * a,
           ];
         };
-        for (const s of [-1, 1]) b.skin(blue, 30, 18, (u, v) => pillow(u, v, s));
+        for (const s of [-1, 1]) b.skin(blue, 48, 30, (u, v) => pillow(u, v, s));
         for (const i of [0, 1]) {
-          b.skin(seam, 30, 2, (u, v) => pillow(u, i, v * 2 - 1));
-          b.skin(seam, 2, 18, (u, v) => pillow(i, v, u * 2 - 1));
+          b.skin(seam, 48, 2, (u, v) => pillow(u, i, v * 2 - 1));
+          b.skin(seam, 2, 30, (u, v) => pillow(i, v, u * 2 - 1));
         }
       },
       -0.22,
@@ -129,8 +177,8 @@ function armchair(b: Workshop, x: number, a: number) {
 
 function placeSetting(b: Workshop, x: number, z: number, yaw: number) {
   const glass: Piece = [0xffffff, 'glass'],
-    porcelain: Piece = [0xede4d9, 'lacquer'],
-    cloth: Piece = [0xc68a62, 'velvet'];
+    porcelain: Piece = [0xced2d3, 'lacquer'],
+    cloth: Piece = [0xad8064, 'velvet'];
   b.local([x, 0.786, z], yaw, () => {
     b.lathe(
       porcelain,
@@ -218,7 +266,7 @@ function placeSetting(b: Workshop, x: number, z: number, yaw: number) {
 }
 
 export function furnishings(b: Workshop) {
-  const tabletop: Piece = [0x382727, 'wood'];
+  const tabletop: Piece = [0x342929, 'wood'];
   b.shadow(0, 1.58, 2.77, 1.54, 0.81);
   for (let i = 0; i < 3; i++)
     for (const j of [-1, 1]) {
@@ -261,7 +309,7 @@ export function furnishings(b: Workshop) {
   armchair(b, 0.855, -0.103);
   b.shadow(0.05, -2.369, 0.43, 0.42, 0.49);
   b.lathe(
-    [0xbc8059, 'wood'],
+    [0x9a6d52, 'wood'],
     [0.05, 0.573, -2.369],
     [
       [0, 0],

@@ -33,6 +33,7 @@ export class Workshop {
     this.scene.add(this.body);
     for (let i = 0; i < 5; i++) {
       const wall = new T.Group();
+      wall.name = 'architecture';
       this.shell.push(wall);
       this.scene.add(wall);
     }

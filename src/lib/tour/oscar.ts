@@ -37,7 +37,7 @@ function sconce(b: Workshop, x: number) {
       28,
     );
     b.rod([0xfff8d3, 'lamp'], [0, -0.063, 0.205], [0, -0.059, 0.205], 0.096, 0.096, 24);
-    b.glow([0, 0.021, 0.329], 0.91, 0xff983e, 0.33);
+    b.glow([0, 0.021, 0.329], 1.13, 0xffbd83, 0.37);
   });
 }
 function lampBar(b: Workshop, x: number, y: number, w: number) {
@@ -45,7 +45,7 @@ function lampBar(b: Workshop, x: number, y: number, w: number) {
   b.rod(brasswork, [x, y, 0.048], [x, y - 0.031, 0.192], 0.009);
   b.box([0x292124, 'brushed'], [x, y - 0.031, 0.191], [w, 0.037, 0.061], 0.009);
   b.box([0xffddb4, 'lamp'], [x, y - 0.051, 0.191], [w * 0.93, 0.006, 0.042]);
-  b.glow([x, y - 0.068, 0.211], 0.355, 0xff9c49, 0.18);
+  b.glow([x, y - 0.068, 0.211], 0.58, 0xffbc8c, 0.16);
 }
 function cinema(b: Workshop, front: boolean) {
   const artworks = front
@@ -97,9 +97,13 @@ function curtains(b: Workshop) {
   // The two drapes have independent folds with deeper gathers at the hem.
   for (const s of [-1, 1]) {
     const fold = (u: number, v: number): XYZ => {
-      const f = u * TAU * 7.7 + 0.3 * Math.sin(u * 11 + v * 5) + 0.78 * Math.exp(-v * 7) * Math.sin(u * 22);
+      const f =
+        u * TAU * 6.2 +
+        0.9 * Math.sin(u * 11 + v * 3.8) +
+        0.21 * Math.sin(u * 39 + v * 7) +
+        0.78 * Math.exp(-v * 7) * Math.sin(u * 22);
       const depth =
-        (0.058 * Math.cos(f) + 0.015 * Math.sin(f * 2) + 0.01 * Math.sin(f * 3)) * (1.17 - 0.38 * v);
+        (0.063 * Math.cos(f) + 0.015 * Math.sin(f * 2) + 0.01 * Math.sin(f * 3)) * (1.17 - 0.38 * v);
       return [
         s * (1.717 + 1.482 * u + 0.022 * Math.sin(v * 9 + u * 4)),
         0.015 + v * 2.557 + 0.014 * Math.sin(f) * Math.pow(1 - v, 4),
@@ -269,7 +273,7 @@ function rig(b: Workshop) {
     const f: XYZ = [x * 0.95, 2.591, z * 1.028];
     b.rod(black, [x, 2.789, z], f, 0.049, 0.043);
     b.rod([0xfff4df, 'lamp'], [f[0], 2.587, f[2]], [f[0], 2.592, f[2]], 0.036);
-    b.glow([f[0], 2.566, f[2]], 0.68, 0xfff8ea, 0.68);
+    b.glow([f[0], 2.566, f[2]], 0.77, 0xfff3e8, 0.58);
   }
   b.rod(iron, [0, H, 0], [0, 2.36, 0], 0.027);
   b.box([0xb5b3aa, 'lacquer'], [0, 2.372, 0], [0.275, 0.124, 0.345], 0.023);

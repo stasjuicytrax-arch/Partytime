@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { lens } from './finish';
 import { buildOscar } from './oscar';
 import { barWall, screenWall, centreX } from './layout';
 import { D, H, PI } from './reconstruct';
@@ -36,11 +37,12 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', {
     alpha: false,
-    antialias: true,
+    antialias: false,
     powerPreference: 'high-performance',
   });
   if (!context) throw Error('WebGL2 unavailable');
-  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, context, antialias: false });
+  const optics = lens(compact);
   let room: ReturnType<typeof build> | undefined;
   const camera = new T.PerspectiveCamera(61, 1, 0.022, 75);
   let width = 0,
@@ -74,6 +76,7 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
       clearHint();
       if (room) room.dispose();
       else photos.forEach((t) => t.dispose());
+      optics.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       surface.replaceChildren();
@@ -188,7 +191,7 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
     room.shell[3].visible = camera.position.x < screenWall - 0.12;
     plinth().visible = far > 0.25;
     const moving = frame !== 0;
-    const pixels = (moving ? (compact ? 0.49 : 0.95) : compact ? 1.56 : 3.58) * 1e6;
+    const pixels = (moving ? (compact ? 0.49 : 0.95) : compact ? 1.35 : 2.26) * 1e6;
     const density = Math.min(
       window.devicePixelRatio,
       compact ? 1.85 : 2,
@@ -206,7 +209,7 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
       room.ground,
       far < 0.23 && pose.pitch < (vfov * PI) / 360,
     );
-    renderer.render(room.scene, camera);
+    optics.draw(renderer, room.scene, camera, far);
     stage.dataset.camera = [camera.position.x, camera.position.y, camera.position.z, pose.heading]
       .map((x) => x.toFixed(3))
       .join(',');
