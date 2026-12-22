@@ -7,8 +7,7 @@ export type XYZ = [number, number, number];
 export const V = (p: XYZ) => new T.Vector3(...p);
 export const PI = Math.PI,
   TAU = 2 * PI;
-export const W = 2.85,
-  D = 3.15,
+export const D = 3.15,
   H = 2.84;
 export const gold = 0xe6b45e,
   dark = 0x251e21,

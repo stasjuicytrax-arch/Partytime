@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { buildOscar } from './oscar';
-import { W, D, H, PI, TAU } from './reconstruct';
+import { barWall, screenWall, centreX } from './layout';
+import { D, H, PI } from './reconstruct';
 
 type CameraPose = { name: string; x: number; z: number; y: number; heading: number; pitch: number };
 const stops: CameraPose[] = [
@@ -10,6 +11,7 @@ const stops: CameraPose[] = [
   { name: 'Банкетный стол', x: 0.03, z: -1.623, y: 1.5, heading: PI, pitch: -0.167 },
   { name: 'У экрана', x: 2.156, z: -0.15, y: 1.374, heading: -2.09, pitch: -0.094 },
   { name: 'Проектор', x: -1.54, z: -1.416, y: 1.31, heading: 1.955, pitch: -0.073 },
+  { name: 'Входная дверь', x: -0.78, z: -0.61, y: 1.41, heading: -1.013, pitch: -0.12 },
 ];
 const rooms: Record<string, { build: typeof buildOscar; views: CameraPose[]; images: number[] }> = {
   'premiya-oskar': { build: buildOscar, views: stops, images: [1, 4, 7] },
@@ -111,7 +113,7 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
     request();
   }
   function constrain(m: Motion) {
-    m.x = clamp(m.x, -2.093, 2.295);
+    m.x = clamp(m.x, barWall + 0.74, 2.295);
     const corner = clamp((m.x - 1.42) / 0.67, 0, 1);
     m.z = clamp(m.z, -1.69 + 0.87 * corner, 0.15);
     m.pitch = clamp(m.pitch, -1.36, 1.31);
@@ -159,13 +161,13 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
     const ratio = camera.aspect;
     const vfov = clamp((2 * Math.atan(1.09 / ratio) * 180) / PI, 53, 78);
     const overviewFov = 36;
-    const distance = pose.range * Math.max(16.8, 14.95 / ratio);
+    const distance = pose.range * Math.max(17.34, 15.58 / ratio);
     const offset = new T.Vector3().setFromSphericalCoords(distance, PI / 2 - pose.el, pose.az);
     const from = new T.Vector3(pose.x, pose.y, pose.z);
     // Lift through the roof before the outward orbital move.
     const slide = far * far;
     const camHeight = lerp(pose.y, offset.y + 0.66, slide) + 1.6 * Math.sin(far * PI);
-    camera.position.copy(from).lerp(new T.Vector3(offset.x, offset.y + 0.66, offset.z), slide);
+    camera.position.copy(from).lerp(new T.Vector3(centreX + offset.x, offset.y + 0.66, offset.z), slide);
     camera.position.y = camHeight;
     // Follow a point in front of the guest as the camera rises. At the end
     // of the crane shot the focus coincides with the centre of the model.
@@ -174,7 +176,7 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
       2.6 * Math.sin(pose.pitch),
       -2.6 * Math.cos(pose.heading) * Math.cos(pose.pitch),
     ).add(from);
-    focus.lerp(new T.Vector3(0, 0.66, 0), far);
+    focus.lerp(new T.Vector3(centreX, 0.66, 0), far);
     camera.lookAt(focus);
     camera.fov = lerp(vfov, overviewFov, far);
     camera.updateProjectionMatrix();
@@ -182,8 +184,8 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
     room.shell[4].visible = camHeight < H - 0.48;
     room.shell[0].visible = camera.position.z > -D + 0.12;
     room.shell[1].visible = camera.position.z < D - 0.12;
-    room.shell[2].visible = camera.position.x > -W + 0.12;
-    room.shell[3].visible = camera.position.x < W - 0.12;
+    room.shell[2].visible = camera.position.x > barWall + 0.12;
+    room.shell[3].visible = camera.position.x < screenWall - 0.12;
     plinth().visible = far > 0.25;
     const moving = frame !== 0;
     const pixels = (moving ? (compact ? 0.49 : 0.95) : compact ? 1.56 : 3.58) * 1e6;
@@ -318,7 +320,7 @@ export async function mount(stage: HTMLElement, slug: string, signal: AbortSigna
       camera,
     );
     const hit = cast.ray.intersectPlane(floor, new T.Vector3());
-    if (!hit || Math.abs(hit.x) > W || Math.abs(hit.z) > D) return;
+    if (!hit || hit.x < barWall || hit.x > screenWall || Math.abs(hit.z) > D) return;
     target.x = hit.x;
     target.z = hit.z;
     constrain(target);

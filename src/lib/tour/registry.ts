@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { barWall, screenWall, centreX, width, bar } from './layout';
 export type Finish =
   | 'matte'
   | 'velvet'
@@ -58,9 +59,9 @@ const fragmentShader = `
    vec3 base=albedo;
    vec3 col=base;
    // Light fields correspond to the individual picture bars, sconces and tracks.
-   float dz=3.15-abs(p.z),dx=2.85-abs(p.x);
+   float dz=3.15-abs(p.z),dx=min(${screenWall}-p.x,p.x-(${barWall}));
    float edge=min(dx,dz);
-   float shade=texture2D(ao,p.xz/vec2(5.7,6.3)+.5).r;
+   float shade=texture2D(ao,(p.xz-vec2(${centreX},0.))/vec2(${width},6.3)+.5).r;
    float corners=.61+.39*smoothstep(0.,.78,max(dx,dz));
    float low=.48+.52*smoothstep(.0,.44,p.y);
    float ceilFade=1.-.6*smoothstep(2.21,2.85,p.y);
@@ -69,9 +70,9 @@ const fragmentShader = `
    float y=2.07-p.y;
    float beam=nearZ*exp(-sq(pictureX/(.215+.48*max(y,0.)))-sq((y-.24)/.54))*smoothstep(-.075,.07,y);
    float sconces=nearZ*pool(vec2(abs(p.x),p.y),vec2(1.98,1.77),vec2(.37,.45));
-   float sideLight=exp(-abs(2.85+p.x)*2.8);
-   sconces+=sideLight*pool(vec2(abs(p.z-.47),p.y),vec2(1.81,1.77),vec2(.41,.44));
-   beam+=sideLight*pool(vec2(abs(p.z-.47),p.y),vec2(.58,1.69),vec2(.6,.44))*smoothstep(-.05,.14,y);
+   float sideLight=exp(-abs(p.x-(${barWall}))*2.8);
+   sconces+=sideLight*pool(vec2(abs(p.z+(${bar.centre})),p.y),vec2(${bar.sconce},1.77),vec2(.41,.44));
+   beam+=sideLight*pool(vec2(abs(p.z+(${bar.centre})),p.y),vec2(${bar.light},1.69),vec2(.6,.44))*smoothstep(-.05,.14,y);
    float over=pool(p.xz,vec2(0.,1.5),vec2(2.16,1.13))+.91*pool(p.xz,vec2(-.3,-1.92),vec2(1.48,1.07));
    vec3 key=normalize(vec3(-.72,2.69,-.38)-p);
    vec3 fill=normalize(vec3(1.37,2.59,1.35)-p);
@@ -192,6 +193,9 @@ const fragmentShader = `
      col+=vec3(.48,.47,.45)*shine;
      col*=shade*(.53+.47*smoothstep(.0,.54,edge));
    #endif
+   // The doorway is shielded from the wall lamps by both returns.
+   float recess=smoothstep(.0,.48,${barWall}-p.x);
+   col*=1.-.49*recess;
    col=max(col,vec3(.0));
    // Soft shoulder on highlights, retaining deep velvet shadows.
    col=min(col,.8)+.26*(1.-exp(-max(col-.8,0.)*4.));
@@ -212,8 +216,8 @@ export function materials(images: Map<number, T.Texture>, compact: boolean) {
       c = Math.cos(a),
       q = Math.sin(a);
     for (
-      let i = Math.max(0, Math.floor(((x - l) / 5.7 + 0.5) * n));
-      i < Math.min(n, ((x + l) / 5.7 + 0.5) * n);
+      let i = Math.max(0, Math.floor(((x - centreX - l) / width + 0.5) * n));
+      i < Math.min(n, ((x - centreX + l) / width + 0.5) * n);
       i++
     )
       for (
@@ -221,7 +225,7 @@ export function materials(images: Map<number, T.Texture>, compact: boolean) {
         j < Math.min(n, ((z + l) / 6.3 + 0.5) * n);
         j++
       ) {
-        const u = (i / n - 0.5) * 5.7 - x,
+        const u = (i / n - 0.5) * width + centreX - x,
           v = (j / n - 0.5) * 6.3 - z;
         const d = ((c * u - q * v) / rx) ** 2 + ((q * u + c * v) / rz) ** 2;
         pixels[i + j * n] = Math.round(pixels[i + j * n] * (1 - s * Math.exp(-2.4 * d)));

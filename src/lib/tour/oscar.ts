@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { Workshop, W, D, H, PI, TAU, gold, brass, dark, type XYZ, type Piece } from './reconstruct';
+import { Workshop, D, H, PI, TAU, gold, brass, dark, type XYZ, type Piece } from './reconstruct';
+import { barWall, screenWall, width, centreX, bar, entrance } from './layout';
 import { awards, furnishings } from './plan';
 const trim: Piece = [gold, 'brushed'],
   rim: Piece = [brass, 'metal'],
@@ -144,20 +145,66 @@ function curtains(b: Workshop) {
     });
   }
 }
+function entranceDoor(b: Workshop) {
+  const { centre, width: w, height: h } = entrance;
+  const { opening, depth, step } = entrance;
+  // Build two independent returns so the door is set back from the counter.
+  const left = centre - opening / 2,
+    right = centre + opening / 2;
+  b.local([(left - D) / 2, 0, 0], 0, () => envelope(b, left + D));
+  b.local([(right + D) / 2, 0, 0], 0, () => envelope(b, D - right));
+  const stone: Piece = [0x393133, 'lacquer'];
+  const jamb: Piece = [0x938578, 'brushed'];
+  b.local([centre, 0, 0], 0, () => {
+    for (const sign of [-1, 1]) {
+      b.box(velvet, [sign * (opening / 2 + 0.055), H / 2, -depth / 2 - 0.064], [0.11, H, depth + 0.106]);
+    }
+    b.box(velvet, [0, H / 2, -depth - 0.064], [opening, H, 0.128]);
+    b.box([0x211c20], [0, H - 0.155, -depth / 2], [opening, 0.31, depth + 0.089]);
+    b.box(velvet, [0, 2.415, -depth * 0.5], [opening, 0.23, depth + 0.005]);
+    b.box(stone, [0, step / 2, -depth / 2 + 0.033], [opening, step, depth + 0.082], 0.004);
+    b.box([0x635858, 'brushed'], [0, step - 0.008, 0.073], [opening, 0.014, 0.014], 0.002);
+    b.shadow(0, 0.084, 0.82, 0.18, 0.64);
+    // Short red pier between the recessed entrance and the freestanding rack.
+    b.box(velvet, [opening / 2 + 0.12, 1.26, 0.152], [0.24, 2.52, 0.31]);
+    b.box(trim, [opening / 2 + 0.12, 0.063, 0.163], [0.254, 0.126, 0.337], 0.003);
+    b.box([0x211c20], [opening / 2 + 0.12, 2.68, 0.152], [0.24, 0.32, 0.31]);
+    b.shadow(opening / 2 + 0.12, 0.225, 0.23, 0.32, 0.66);
+  });
+  b.local([centre, step, -depth], 0, () => {
+    b.box([0x160f12], [0, h / 2, 0.033], [w + 0.025, h, 0.07]);
+    b.box([0x65504a, 'matte'], [0, h / 2, 0.058], [w - 0.005, h - 0.024, 0.041], 0.005);
+    for (const sign of [-1, 1]) {
+      const x = sign * (w / 2 + 0.039);
+      b.box(jamb, [x, h / 2, 0.049], [0.066, h, 0.101], 0.005);
+    }
+    b.box(jamb, [0, h + 0.033, 0.049], [w + 0.144, 0.066, 0.101], 0.005);
+    b.box([0x6a5343, 'brushed'], [0, 0.006, 0.068], [w, 0.012, 0.133], 0.003);
+    const x = -w / 2 + 0.083;
+    b.rod(trim, [x, 1.013, 0.077], [x, 1.013, 0.092], 0.032, 0.032, 28);
+    b.rod(brasswork, [x, 1.013, 0.091], [x, 1.013, 0.145], 0.012);
+    b.box(trim, [x + 0.061, 1.013, 0.145], [0.15, 0.023, 0.029], 0.011);
+  });
+}
 function buffet(b: Workshop) {
+  const { centre, length, sconce: spacing, light } = bar;
   for (const s of [-1, 1]) {
-    frame(b, 0.47 + s * 1.81, 1.73, 0.904, 1.308);
-    sconce(b, 0.47 + s * 1.81);
+    frame(b, centre + s * spacing, 1.73, 0.755, 1.308);
+    sconce(b, centre + s * spacing);
+    lampBar(b, centre + s * light, 2.128, 0.581);
   }
-  frame(b, 0.47, 1.73, 2.512, 1.308);
-  for (const s of [-1, 1]) lampBar(b, 0.47 + s * 0.58, 2.128, 0.632);
-  b.box([0x951420, 'wood'], [0.47, 1.327, 0.115], [2.5, 0.037, 0.219], 0.008);
-  b.box([0x231b1c, 'lacquer'], [0.465, 0.955, 0.23], [4.764, 0.048, 0.449], 0.008);
-  for (const x of [-1.815, 0.45, 2.762])
-    for (const z of [0.052, 0.393]) b.box(black, [x, 0.47, z], [0.034, 0.94, 0.034]);
-  b.box([0x640e19], [-2.649, 1.28, 0.126], [0.229, 2.56, 0.252]);
-  b.box([0x381a1e, 'wood'], [-2.25, 1.118, 0.01], [0.671, 2.23, 0.055]);
-  b.box([0x670c17], [-1.89, 1.18, 0.069], [0.14, 2.36, 0.146]);
+  frame(b, centre, 1.73, 2.26, 1.308);
+  b.box([0x951420, 'wood'], [centre, 1.327, 0.115], [2.25, 0.037, 0.219], 0.008);
+  b.box([0x231b1c, 'lacquer'], [centre, 0.955, 0.23], [length, 0.048, 0.449], 0.008);
+  for (const s of [-1, 0, 1]) {
+    const x = centre + s * (length / 2 - 0.088);
+    for (const z of [0.052, 0.393]) {
+      b.box(black, [x, 0.47, z], [0.034, 0.94, 0.034]);
+      b.shadow(x, z, 0.069, 0.072, 0.8);
+    }
+  }
+  b.shadow(centre, 0.218, length * 0.67, 0.365, 0.54);
+  entranceDoor(b);
 }
 function rack(b: Workshop) {
   b.local([-1.952, 0, 0.438], 0, () => {
@@ -207,9 +254,10 @@ function rack(b: Workshop) {
   });
 }
 function rig(b: Workshop) {
-  b.box([0x292630, 'roof'], [0, H + 0.051, 0], [W * 2, 0.102, D * 2]);
+  b.box([0x292630, 'roof'], [centreX, H + 0.051, 0], [width, 0.102, D * 2]);
   for (const x of [-2.32, -1.11, 1.11, 2.32]) b.box(black, [x, H - 0.022, 0], [0.034, 0.044, D * 2]);
-  for (const z of [-2.47, -1.64, 0.0, 1.73, 2.57]) b.box(black, [0, H - 0.038, z], [W * 2, 0.031, 0.041]);
+  for (const z of [-2.47, -1.64, 0.0, 1.73, 2.57])
+    b.box(black, [centreX, H - 0.038, z], [width, 0.031, 0.041]);
   for (const [x, z] of [
     [-1.11, -2.47],
     [1.11, -2.47],
@@ -244,35 +292,33 @@ function rig(b: Workshop) {
 const iron: Piece = [0x33302c, 'brushed'];
 export function buildOscar(images: Map<number, T.Texture>, compact: boolean) {
   const b = new Workshop(images, compact);
-  const tile = new T.PlaneGeometry(W * 2, D * 2).rotateX(-PI / 2);
+  const tile = new T.PlaneGeometry(width, D * 2).rotateX(-PI / 2).translate(centreX, 0, 0);
   b.add(tile, [0xffffff, 'marble']);
   const plinth = new T.Group();
   b.group = plinth;
   b.scene.add(plinth);
-  b.box([0x242021], [0, -0.083, 0], [2 * W + 0.012, 0.154, 2 * D + 0.012], 0.024);
-  b.box(rim, [0, -0.138, 0], [2 * W + 0.014, 0.013, 2 * D + 0.014]);
+  b.box([0x242021], [centreX, -0.083, 0], [width + 0.012, 0.154, 2 * D + 0.012], 0.024);
+  b.box(rim, [centreX, -0.138, 0], [width + 0.014, 0.013, 2 * D + 0.014]);
   b.group = b.body;
   plinth.name = 'plinth';
   plinth.visible = false;
   b.section(0, [0, 0, -D], 0, () => {
-    envelope(b, W * 2);
+    b.local([centreX, 0, 0], 0, () => envelope(b, width));
     cinema(b, true);
     rack(b);
   });
   b.section(1, [0, 0, D], PI, () => {
-    envelope(b, W * 2);
+    b.local([-centreX, 0, 0], 0, () => envelope(b, width));
     cinema(b, false);
   });
-  b.section(2, [-W, 0, 0], PI / 2, () => {
-    envelope(b, D * 2);
+  b.section(2, [barWall, 0, 0], PI / 2, () => {
     buffet(b);
   });
-  b.section(3, [W, 0, 0], -PI / 2, () => {
+  b.section(3, [screenWall, 0, 0], -PI / 2, () => {
     envelope(b, D * 2);
     curtains(b);
   });
   b.section(4, [0, 0, 0], 0, () => rig(b));
-  b.shadow(-2.635, 0.52, 0.371, 3.54, 0.56);
   b.shadow(2.714, 0, 0.344, 4.52, 0.49);
   furnishings(b);
   awards(b);
